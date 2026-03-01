@@ -231,8 +231,8 @@ namespace CEA {
   }
 
 
-  void Problem::calc_frozen_exhaust(const double& T, const std::optional<const double*>& cp_ptr, const std::optional<const double*>& gamma_ptr,
-                                    const std::optional<const double*>& mu_ptr, const std::optional<const double*>& k_ptr, const std::optional<const double*>& Pr_ptr) {
+  void Problem::calc_frozen_exhaust(const double& T, const std::optional<double* const>& cp_ptr, const std::optional<double* const>& gamma_ptr,
+                                    const std::optional<double* const>& mu_ptr, const std::optional<double* const>& k_ptr, const std::optional<double* const>& Pr_ptr) {
     _ffi_cea_calc_frozen_exhaust(this->_ffi.get(), T, cp_ptr.value_or(nullptr), gamma_ptr.value_or(nullptr),
                                  mu_ptr.value_or(nullptr), k_ptr.value_or(nullptr), Pr_ptr.value_or(nullptr));
   }

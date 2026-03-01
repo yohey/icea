@@ -18,6 +18,11 @@ extern "C" {
     _ffi_cea_del_problem(p);
   }
 
+  _FFI_CEA_Problem_Ptr _ffi_cea_replica_C_impl(const _FFI_CEA_Problem_Ptr p)
+  {
+    return _ffi_cea_replica(p);
+  }
+
   void _ffi_cea_set_problem_C_impl(const _FFI_CEA_Problem_Ptr p, const char* mode, const char* name, int mole_ratios, int equilibrium, int ions,
                                    int frozen, int frozen_at_throat, int incident, int reflected)
   {
@@ -65,6 +70,25 @@ extern "C" {
     _ffi_cea_set_chamber_pressures(p, _pressures, _unit);
   }
 
+  void _ffi_cea_set_chamber_temperatures_C_impl(const _FFI_CEA_Problem_Ptr p, const double* temperatures, size_t num_temperatures, const char* unit)
+  {
+    _FFI_Double_Array _temperatures{temperatures, num_temperatures};
+    const char* _unit = strlen(unit) > 0 ? unit : nullptr;
+    _ffi_cea_set_chamber_temperatures(p, _temperatures, _unit);
+  }
+
+  void _ffi_cea_set_chamber_densities_C_impl(const _FFI_CEA_Problem_Ptr p, const double* densities, size_t num_densities, const char* unit)
+  {
+    _FFI_Double_Array _densities{densities, num_densities};
+    const char* _unit = strlen(unit) > 0 ? unit : nullptr;
+    _ffi_cea_set_chamber_densities(p, _densities, _unit);
+  }
+
+  void _ffi_cea_set_chamber_internal_energy_C_impl(const _FFI_CEA_Problem_Ptr p, double uByR)
+  {
+    _ffi_cea_set_chamber_internal_energy(p, uByR);
+  }
+
 
   void _ffi_cea_set_mixture_ratios_C_impl(const _FFI_CEA_Problem_Ptr p, const double* ratios, size_t num_ratios, const char* type)
   {
@@ -89,6 +113,20 @@ extern "C" {
   {
     _FFI_Double_Array _ratios{ratios, num_ratios};
     _ffi_cea_set_supersonic_area_ratios(p, _ratios);
+  }
+
+  void _ffi_cea_set_finite_area_combustor_C_impl(const _FFI_CEA_Problem_Ptr p, double contraction_ratio, double mass_flow_ratio)
+  {
+    double* _contraction_ratio = std::isnan(contraction_ratio) ? nullptr : &contraction_ratio;
+    double* _mass_flow_ratio = std::isnan(mass_flow_ratio) ? nullptr : &mass_flow_ratio;
+    _ffi_cea_set_finite_area_combustor(p, _contraction_ratio, _mass_flow_ratio);
+  }
+
+  void _ffi_cea_set_initial_velocities_C_impl(const _FFI_CEA_Problem_Ptr p, const double* velocities, size_t num_velocities, int is_mach)
+  {
+    _FFI_Double_Array _velocities{velocities, num_velocities};
+    const bool _is_mach = (is_mach != 0);
+    _ffi_cea_set_initial_velocities(p, _velocities, _is_mach);
   }
 
   void _ffi_cea_add_reactant_C_impl(const _FFI_CEA_Problem_Ptr p, const char* type, const char* name, const char* formula, double ratio,
@@ -122,6 +160,19 @@ extern "C" {
     _ffi_cea_set_reactant(p, _index, _ratio, _T, _rho, _h, _u, _T_unit, _rho_unit, _h_unit, _u_unit);
   }
 
+  void _ffi_cea_set_insert_species_C_impl(const _FFI_CEA_Problem_Ptr p, const char** species, size_t num_species)
+  {
+    std::vector<size_t> _char_length_array(num_species);
+    std::vector<const char*> _char_ptr_array(num_species);
+    for (size_t i = 0; i < num_species; ++i) {
+      _char_length_array[i] = strlen(species[i]);
+      _char_ptr_array[i] = species[i];
+    }
+    _FFI_SizeT_Array _char_length_array_ptr{_char_length_array.data(), _char_length_array.size()};
+
+    _ffi_cea_set_insert_species(p, _char_ptr_array.data(), _char_length_array_ptr);
+  }
+
   void _ffi_cea_set_omit_species_C_impl(const _FFI_CEA_Problem_Ptr p, const char** species, size_t num_species)
   {
     std::vector<size_t> _char_length_array(num_species);
@@ -133,6 +184,19 @@ extern "C" {
     _FFI_SizeT_Array _char_length_array_ptr{_char_length_array.data(), _char_length_array.size()};
 
     _ffi_cea_set_omit_species(p, _char_ptr_array.data(), _char_length_array_ptr);
+  }
+
+  void _ffi_cea_set_only_species_C_impl(const _FFI_CEA_Problem_Ptr p, const char** species, size_t num_species)
+  {
+    std::vector<size_t> _char_length_array(num_species);
+    std::vector<const char*> _char_ptr_array(num_species);
+    for (size_t i = 0; i < num_species; ++i) {
+      _char_length_array[i] = strlen(species[i]);
+      _char_ptr_array[i] = species[i];
+    }
+    _FFI_SizeT_Array _char_length_array_ptr{_char_length_array.data(), _char_length_array.size()};
+
+    _ffi_cea_set_only_species(p, _char_ptr_array.data(), _char_length_array_ptr);
   }
 
   void _ffi_cea_set_legacy_mode_C_impl(const _FFI_CEA_Problem_Ptr p, int legacy_mode)
@@ -148,9 +212,45 @@ extern "C" {
     _ffi_cea_run(p, _out_filename, _plt_filename);
   }
 
+  double _ffi_cea_get_pressure_C_impl(const _FFI_CEA_Problem_Ptr p, int iOF, int ipt)
+  {
+    return _ffi_cea_get_pressure(p, iOF, ipt);
+  }
+
+  double _ffi_cea_get_temperature_C_impl(const _FFI_CEA_Problem_Ptr p, int iOF, int ipt)
+  {
+    return _ffi_cea_get_temperature(p, iOF, ipt);
+  }
+
   double _ffi_cea_get_chamber_temperature_C_impl(const _FFI_CEA_Problem_Ptr p)
   {
     return _ffi_cea_get_chamber_temperature(p);
+  }
+
+  double _ffi_cea_get_molecular_weight_C_impl(const _FFI_CEA_Problem_Ptr p, int iOF, int ipt)
+  {
+    return _ffi_cea_get_molecular_weight(p, iOF, ipt) * 1e-3; // [g/mol] -> [kg/mol]
+  }
+
+  double _ffi_cea_get_specific_heat_C_impl(const _FFI_CEA_Problem_Ptr p, int iOF, int ipt)
+  {
+    return _ffi_cea_get_specific_heat(p, iOF, ipt) * 1e3; // [kJ/(kg·K)] -> [J/(kg·K)]
+  }
+
+  double _ffi_cea_get_specific_heat_ratio_C_impl(const _FFI_CEA_Problem_Ptr p, int iOF, int ipt)
+  {
+    return _ffi_cea_get_specific_heat_ratio(p, iOF, ipt);
+  }
+
+  double _ffi_cea_get_characteristic_velocity_C_impl(const _FFI_CEA_Problem_Ptr p)
+  {
+    return _ffi_cea_get_characteristic_velocity(p);
+  }
+
+  double _ffi_cea_get_specific_impulse_C_impl(const _FFI_CEA_Problem_Ptr p, int iOF, int ipt, int vacuum)
+  {
+    const bool _vacuum = (vacuum != 0);
+    return _ffi_cea_get_specific_impulse(p, iOF, ipt, _vacuum);
   }
 
   void _ffi_cea_write_debug_output_C_impl(const _FFI_CEA_Problem_Ptr p, const char* filename)
@@ -158,10 +258,17 @@ extern "C" {
     _ffi_cea_write_debug_output(p, filename);
   }
 
+  void _ffi_cea_calc_frozen_exhaust_C_impl(const _FFI_CEA_Problem_Ptr p, double T, double* cp, double* gamma, double* mu, double* k, double* Pr)
+  {
+    _ffi_cea_calc_frozen_exhaust(p, T, cp, gamma, mu, k, Pr);
+    *cp *= 1e3; // [kJ/(kg·K)] -> [J/(kg·K)]
+    *mu *= 1e-6; // [µPa·s] -> [Pa·s]
+  }
+
   void _ffi_cea_get_thermo_reference_properties_C_impl(const _FFI_CEA_Problem_Ptr p, const char* name, double* M, double* T_ref, double* h0_ref)
   {
     _ffi_cea_get_thermo_reference_properties(p, name, M, T_ref, h0_ref);
-    *M *= 1e-3;
+    *M *= 1e-3; // [g/mol] -> [kg/mol]
   }
 
   int _ffi_cea_sizeof_C_impl(const _FFI_CEA_Problem_Ptr p)

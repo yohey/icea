@@ -66,8 +66,8 @@ namespace CEA {
     double get_characteristic_velocity();
     double get_specific_impulse(const size_t& iOF, const size_t& ipt, const bool& vacuum = false);
 
-    void calc_frozen_exhaust(const double& T, const std::optional<const double*>& cp_ptr = std::nullopt, const std::optional<const double*>& gamma_ptr = std::nullopt,
-                             const std::optional<const double*>& mu_ptr = std::nullopt, const std::optional<const double*>& k_ptr = std::nullopt, const std::optional<const double*>& Pr_ptr = std::nullopt);
+    void calc_frozen_exhaust(const double& T, const std::optional<double* const>& cp_ptr = std::nullopt, const std::optional<double* const>& gamma_ptr = std::nullopt,
+                             const std::optional<double* const>& mu_ptr = std::nullopt, const std::optional<double* const>& k_ptr = std::nullopt, const std::optional<double* const>& Pr_ptr = std::nullopt);
     void get_thermo_reference_properties(const char* name, double* const M_ptr, double* const T_ref_ptr, double* const h0_ref_ptr);
 
     void write_debug_output(const char* out_filename);

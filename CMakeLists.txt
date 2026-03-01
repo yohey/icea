@@ -108,11 +108,11 @@ file(GLOB EXAMPLES_FORTRAN examples/fortran/src/*.f90)
 file(GLOB EXAMPLES_CXX     examples/c++/src/*.cpp)
 file(GLOB EXAMPLES_PYTHON  examples/python/*.py)
 
-install(FILES     examples/fortran/CMakeLists.txt DESTINATION share/doc/cea/examples/fortran/)
-install(FILES     examples/c++/CMakeLists.txt DESTINATION share/doc/cea/examples/c++/)
-install(FILES     ${EXAMPLES_FORTRAN} DESTINATION share/doc/cea/examples/fortran/src/)
-install(FILES     ${EXAMPLES_CXX}     DESTINATION share/doc/cea/examples/c++/src/)
-install(FILES     ${EXAMPLES_PYTHON}  DESTINATION share/doc/cea/examples/python/)
+install(FILES examples/fortran/CMakeLists.txt DESTINATION share/doc/cea/examples/fortran/)
+install(FILES examples/c++/CMakeLists.txt DESTINATION share/doc/cea/examples/c++/)
+install(FILES ${EXAMPLES_FORTRAN} DESTINATION share/doc/cea/examples/fortran/src/)
+install(FILES ${EXAMPLES_CXX}     DESTINATION share/doc/cea/examples/c++/src/)
+install(FILES ${EXAMPLES_PYTHON}  DESTINATION share/doc/cea/examples/python/)
 
 install(EXPORT cea-config DESTINATION share/cmake/cea/ EXPORT_LINK_INTERFACE_LIBRARIES)
 

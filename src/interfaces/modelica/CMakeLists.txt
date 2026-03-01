@@ -17,20 +17,20 @@ add_library(${CEA_MODELICA_LIBRARY} STATIC
 )
 
 
-if (DEFINED MYCLASSES_MODELICA_INCLUDE)
-  if (EXISTS "${MYCLASSES_MODELICA_INCLUDE}/omc/c/ModelicaUtilities.h")
-    set(MYCLASSES_MODELICA_C_INCLUDE "${MYCLASSES_MODELICA_INCLUDE}/omc/c")
+if (DEFINED MODELICA_INCLUDE)
+  if (EXISTS "${MODELICA_INCLUDE}/omc/c/ModelicaUtilities.h")
+    set(CEA_MODELICA_C_INCLUDE "${MODELICA_INCLUDE}/omc/c")
   else()
-    message(FATAL_ERROR "\"${MYCLASSES_MODELICA_INCLUDE}/omc/c/ModelicaUtilities.h\" is not found.")
+    message(FATAL_ERROR "\"${MODELICA_INCLUDE}/omc/c/ModelicaUtilities.h\" is not found.")
   endif()
 else()
-  message(FATAL_ERROR "\"MYCLASSES_MODELICA_INCLUDE\" must be set.")
+  message(FATAL_ERROR "\"MODELICA_INCLUDE\" must be set.")
 endif()
 
 target_include_directories(${CEA_MODELICA_LIBRARY}
   PRIVATE
   $<TARGET_PROPERTY:${CEA_STATIC_LIBRARY},SOURCE_DIR>
-  ${MYCLASSES_MODELICA_C_INCLUDE}
+  ${CEA_MODELICA_C_INCLUDE}
 )
 
 

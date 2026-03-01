@@ -8,7 +8,7 @@ include(${CMAKE_SOURCE_DIR}/tests/cmake/AddCompareFilesTest.cmake)
 find_program(OMC_EXECUTABLE "omc")
 
 if(NOT OMC_EXECUTABLE)
-  message(STATUS "OMC_EXECUTABLE is not found. Skipping modelica interface tests.")
+  message(WARNING "OMC_EXECUTABLE is not found. Skipping modelica interface tests.")
   return()
 endif()
 
@@ -42,6 +42,7 @@ set_tests_properties(
   ${JOB_NAME}
   PROPERTIES
   ENVIRONMENT "${${JOB_NAME}_ENVIRON_LIST}"
+  FIXTURES_SETUP ${JOB_NAME}_fixtures
 )
 
 
@@ -49,5 +50,5 @@ set(ORIG_OUT "${CMAKE_SOURCE_DIR}/tests/orig/cea2.out")
 add_compare_files_test(NAME diff-modelica-example-08 TEST_FILE example-08.out ORIG_FILE ${ORIG_OUT} ORIG_START 1621 ORIG_END 1800 MIN_SIZE  8004 MAX_DIFF 18)
 
 foreach(i IN ITEMS 08)
-  set_tests_properties(diff-modelica-example-${i} PROPERTIES DEPENDS test-modelica-example-${i})
+  set_tests_properties(diff-modelica-example-${i} PROPERTIES FIXTURES_REQUIRED ${JOB_NAME}_fixtures)
 endforeach()
