@@ -1,0 +1,10 @@
+
+loadModel(Modelica);
+
+loadModel(CEA);
+
+setCompilerFlags(getCFlags() + getEnvironmentVar("CFLAGS"));
+setLinkerFlags(getEnvironmentVar("LDFLAGS"));
+
+simulate(CEA.Examples.Example08);
+getErrorString();

@@ -81,6 +81,7 @@ add_subdirectory(src/interfaces/c++)
 add_subdirectory(src/interfaces/python)
 
 if(WITH_MODELICA)
+  set(CEA_MODELICA_LIBRARY cea_modelica)
   add_subdirectory(src/interfaces/modelica)
 endif()
 
@@ -127,3 +128,7 @@ add_subdirectory(tests/rocket)
 add_subdirectory(tests/interfaces/fortran)
 add_subdirectory(tests/interfaces/c++)
 add_subdirectory(tests/interfaces/python)
+
+if(WITH_MODELICA)
+  add_subdirectory(tests/interfaces/modelica)
+endif()
