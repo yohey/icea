@@ -57,19 +57,22 @@ package Interfaces
   function ffi_cea_set_chamber_pressures
     input CEA_Problem prob;
     input SI.Pressure pressures[:];
-  external "C" _ffi_cea_set_chamber_pressures_C_impl(prob, pressures, size(pressures, 1), "Pa");
+    input String unit = "Pa";
+  external "C" _ffi_cea_set_chamber_pressures_C_impl(prob, pressures, size(pressures, 1), unit);
   end ffi_cea_set_chamber_pressures;
 
   function ffi_cea_set_chamber_temperatures
     input CEA_Problem prob;
     input SI.Temperature temperatures[:];
-  external "C" _ffi_cea_set_chamber_temperatures_C_impl(prob, temperatures, size(temperatures, 1), "K");
+    input String unit = "K";
+  external "C" _ffi_cea_set_chamber_temperatures_C_impl(prob, temperatures, size(temperatures, 1), unit);
   end ffi_cea_set_chamber_temperatures;
 
   function ffi_cea_set_chamber_densities
     input CEA_Problem prob;
     input SI.Density densities[:];
-  external "C" _ffi_cea_set_chamber_densities_C_impl(prob, densities, size(densities, 1), "kg/m^3");
+    input String unit = "kg/m^3";
+  external "C" _ffi_cea_set_chamber_densities_C_impl(prob, densities, size(densities, 1), unit);
   end ffi_cea_set_chamber_densities;
 
   function ffi_cea_set_chamber_internal_energy
@@ -112,7 +115,7 @@ package Interfaces
 
   function ffi_cea_set_initial_velocities
     input CEA_Problem prob;
-    input SI.Real velocities[:]; // Velocity [m/s] or Mach Number [-]
+    input Real velocities[:]; // Velocity [m/s] or Mach Number [-]
     input Boolean is_mach = false;
   external "C" _ffi_cea_set_initial_velocities_C_impl(prob, velocities, size(velocities, 1), is_mach);
   end ffi_cea_set_initial_velocities;

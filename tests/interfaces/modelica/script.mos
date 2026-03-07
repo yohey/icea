@@ -6,5 +6,18 @@ loadModel(CEA);
 setCompilerFlags(getCFlags() + getEnvironmentVar("CFLAGS"));
 setLinkerFlags(getEnvironmentVar("LDFLAGS"));
 
+simulate(CEA.Examples.Example01);
+simulate(CEA.Examples.Example02);
+simulate(CEA.Examples.Example03);
+simulate(CEA.Examples.Example04);
+simulate(CEA.Examples.Example05);
+simulate(CEA.Examples.Example06);
+simulate(CEA.Examples.Example07);
 simulate(CEA.Examples.Example08);
+simulate(CEA.Examples.Example09);
+simulate(CEA.Examples.Example10);
+simulate(CEA.Examples.Example11);
+simulate(CEA.Examples.Example12);
+simulate(CEA.Examples.Example13);
+simulate(CEA.Examples.Example14);
 getErrorString();
