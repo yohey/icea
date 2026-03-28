@@ -23,12 +23,17 @@ contains
     type(CEA_Point), pointer:: pfz
 
     if (.not. cea%Rkt) then
-       write(0, *) '[ERROR] This function is only for Rocket problem.'
+       write(0, *) '[ERROR] subroutine calc_frozen_exhaust: only for Rocket problem.'
        if (present(cp)) cp = 0
        if (present(gamma)) gamma = 0
        if (present(mu)) mu = 0
        if (present(k)) k = 0
        if (present(Pr)) Pr = 0
+       return
+    end if
+
+    if (.not. cea%Froz) then
+       write(0, *) '[ERROR] subroutine calc_frozen_exhaust: frozen option is false.'
        return
     end if
 
@@ -51,7 +56,7 @@ contains
   subroutine get_thermo_reference_properties(cea, name, M, T_ref, h0_ref)
     use mod_types, only: CEA_Core_Problem, ThermoProperty
     use mod_functions, only: calc_enthalpy
-    use mod_constants, only: R0
+    use mod_constants, only: stderr, R0
 
     class(CEA_Core_Problem), intent(in):: cea
     character(*), intent(in):: name
@@ -114,7 +119,7 @@ contains
     integer:: i, j, i1
     real(8):: phi(maxTr, maxTr), psi(maxTr, maxTr), rtpd(maxTr, maxTr), sumc, sumv
 
-    ipt = cea%Nfz + 1
+    ipt = cea%Nfz
 
     call TRANIN_core(cea, ipt, T, Nm, idummy1(1), idummy1(2), idummy2(1, :), idummy2(1, :), &
          Cprr, Con, Wmol, Xs, dummy1(1, :), dummy1(2, :), dummy2(:, :), Eta, dummy3(:))
