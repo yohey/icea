@@ -29,12 +29,17 @@ contains
        if (present(mu)) mu = 0
        if (present(k)) k = 0
        if (present(Pr)) Pr = 0
-       return
+       error stop
     end if
 
     if (.not. cea%Froz) then
        write(0, *) '[ERROR] subroutine calc_frozen_exhaust: frozen option is false.'
-       return
+       error stop
+    end if
+
+    if (.not. cea%Trnspt) then
+       write(0, *) '[ERROR] subroutine calc_frozen_exhaust: transport option is false.'
+       error stop
     end if
 
     pfz => cea%points(cea%iOF, cea%Nfz)

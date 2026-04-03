@@ -10,9 +10,7 @@ package Interfaces
       output CEA_Problem prob;
     external "C" prob = _ffi_cea_new_problem_C_impl()
         annotation(Include = "#include \"ffi_cea_modelica.h\"",
-                   Library = {"cea_modelica", "-lc++", "-lc++abi", "-lgfortran"},
-                   IncludeDirectory = "modelica://CEA/Resources/Include",
-                   LibraryDirectory = "modelica://CEA/Resources/Library");
+                   Library = {"cea_modelica", "-lc++", "-lc++abi", "-lgfortran"});
     end constructor;
 
     function destructor
@@ -22,11 +20,11 @@ package Interfaces
 
   end CEA_Problem;
 
-  function replica
+  function ffi_cea_replica
     input CEA_Problem prob;
     output CEA_Problem prob_replica;
   external "C" prob_replica = _ffi_cea_replica_C_impl(prob);
-  end replica;
+  end ffi_cea_replica;
 
   function ffi_cea_set_problem
     input CEA_Problem prob;
@@ -280,5 +278,12 @@ package Interfaces
     output Real NaN;
   external "C" NaN = _ffi_cea_quiet_NaN_C_impl();
   end ffi_cea_quiet_NaN;
+
+  function ffi_cea_registry_initialize
+    input Integer nHandles;
+  external "C" _ffi_cea_registry_initialize_C_impl(nHandles)
+      annotation(Include = "#include \"ffi_cea_modelica.h\"",
+                 Library = {"cea_modelica", "-lc++", "-lc++abi", "-lgfortran"});
+  end ffi_cea_registry_initialize;
 
 end Interfaces;

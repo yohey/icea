@@ -4,5 +4,12 @@ getErrorString();
 
 setLinkerFlags("-L/opt/homebrew/lib/gcc/current"); // to find libgfortran.dylib
 
-simulate(CEA.Examples.Example08);
+// simulate(CEA.Examples.Example08);
+simulate(CEA.Examples.ExhaustTest.RunTest);
+getErrorString();
+
+plot({Chamber.Tc});
+getErrorString();
+
+plotParametric(Chamber.pc, Chamber.Tc);
 getErrorString();

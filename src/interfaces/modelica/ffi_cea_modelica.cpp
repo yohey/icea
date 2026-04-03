@@ -1,9 +1,14 @@
 
+#include <functional>
+#include <iostream>
 #include <limits>
 #include <vector>
 
 #include "mod_ffi.h"
 #include "ffi_cea_modelica.h"
+
+
+std::vector<std::unique_ptr<void, std::function<void(const _FFI_CEA_Problem_Ptr&)>>> _ffi_cea_problem_registry;
 
 
 extern "C" {
@@ -253,11 +258,6 @@ extern "C" {
     return _ffi_cea_get_specific_impulse(p, iOF, ipt, _vacuum);
   }
 
-  void _ffi_cea_write_debug_output_C_impl(const _FFI_CEA_Problem_Ptr p, const char* filename)
-  {
-    _ffi_cea_write_debug_output(p, filename);
-  }
-
   void _ffi_cea_calc_frozen_exhaust_C_impl(const _FFI_CEA_Problem_Ptr p, double T, double* cp, double* gamma, double* mu, double* k, double* Pr)
   {
     _ffi_cea_calc_frozen_exhaust(p, T, cp, gamma, mu, k, Pr);
@@ -269,6 +269,11 @@ extern "C" {
   {
     _ffi_cea_get_thermo_reference_properties(p, name, M, T_ref, h0_ref);
     *M *= 1e-3; // [g/mol] -> [kg/mol]
+  }
+
+  void _ffi_cea_write_debug_output_C_impl(const _FFI_CEA_Problem_Ptr p, const char* filename)
+  {
+    _ffi_cea_write_debug_output(p, filename);
   }
 
   int _ffi_cea_sizeof_C_impl(const _FFI_CEA_Problem_Ptr p)
@@ -285,6 +290,195 @@ extern "C" {
   double _ffi_cea_quiet_NaN_C_impl()
   {
     return std::numeric_limits<double>::quiet_NaN();
+  }
+
+
+
+  void _ffi_cea_registry_initialize_C_impl(int size)
+  {
+    _ffi_cea_problem_registry.clear();
+    for (size_t i = 0; i < size; ++i) {
+      _ffi_cea_problem_registry.emplace_back(_ffi_cea_new_problem(), [](void* p){ _ffi_cea_del_problem(p); });
+    }
+  }
+
+  void _ffi_cea_registry_set_problem_C_impl(int id, const char* mode, const char* name, int mole_ratios, int equilibrium, int ions,
+                                            int frozen, int frozen_at_throat, int incident, int reflected)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_problem_C_impl(p, mode, name, mole_ratios, equilibrium, ions, frozen, frozen_at_throat, incident, reflected);
+  }
+
+  void _ffi_cea_registry_set_output_options_C_impl(int id, int SI, const int* debug_points, size_t num_debug_points,
+                                                   int mass_fractions, int _short, double trace_tol, int transport,
+                                                   const char** plot, size_t num_plot)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_output_options_C_impl(p, SI, debug_points, num_debug_points, mass_fractions, _short, trace_tol, transport, plot, num_plot);
+  }
+
+  void _ffi_cea_registry_set_chamber_pressures_C_impl(int id, const double* pressures, size_t num_pressures, const char* unit)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_chamber_pressures_C_impl(p, pressures, num_pressures, unit);
+  }
+
+  void _ffi_cea_registry_set_chamber_temperatures_C_impl(int id, const double* temperatures, size_t num_temperatures, const char* unit)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_chamber_temperatures_C_impl(p, temperatures, num_temperatures, unit);
+  }
+
+  void _ffi_cea_registry_set_chamber_densities_C_impl(int id, const double* densities, size_t num_densities, const char* unit)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_chamber_densities_C_impl(p, densities, num_densities, unit);
+  }
+
+  void _ffi_cea_registry_set_chamber_internal_energy_C_impl(int id, double uByR)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_chamber_internal_energy_C_impl(p, uByR);
+  }
+
+  void _ffi_cea_registry_set_mixture_ratios_C_impl(int id, const double* ratios, size_t num_ratios, const char* type)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_mixture_ratios_C_impl(p, ratios, num_ratios, type);
+  }
+
+  void _ffi_cea_registry_set_pressure_ratios_C_impl(int id, const double* ratios, size_t num_ratios)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_pressure_ratios_C_impl(p, ratios, num_ratios);
+  }
+
+  void _ffi_cea_registry_set_subsonic_area_ratios_C_impl(int id, const double* ratios, size_t num_ratios)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_subsonic_area_ratios_C_impl(p, ratios, num_ratios);
+  }
+
+  void _ffi_cea_registry_set_supersonic_area_ratios_C_impl(int id, const double* ratios, size_t num_ratios)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_supersonic_area_ratios_C_impl(p, ratios, num_ratios);
+  }
+
+  void _ffi_cea_registry_set_finite_area_combustor_C_impl(int id, double contraction_ratio, double mass_flow_ratio)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_finite_area_combustor_C_impl(p, contraction_ratio, mass_flow_ratio);
+  }
+
+  void _ffi_cea_registry_set_initial_velocities_C_impl(int id, const double* velocities, size_t num_velocities, int is_mach)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_initial_velocities_C_impl(p, velocities, num_velocities, is_mach);
+  }
+
+  void _ffi_cea_registry_add_reactant_C_impl(int id, const char* type, const char* name, const char* formula, double ratio,
+                                             double T, double rho, double h, double u, const char* T_unit, const char* rho_unit, const char* h_unit, const char* u_unit)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_add_reactant_C_impl(p, type, name, formula, ratio, T, rho, h, u, T_unit, rho_unit, h_unit, u_unit);
+  }
+
+  void _ffi_cea_registry_set_reactant_C_impl(int id, int index, double ratio,
+                                             double T, double rho, double h, double u, const char* T_unit, const char* rho_unit, const char* h_unit, const char* u_unit)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_reactant_C_impl(p, index, ratio, T, rho, h, u, T_unit, rho_unit, h_unit, u_unit);
+  }
+
+  void _ffi_cea_registry_set_insert_species_C_impl(int id, const char** species, size_t num_species)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_insert_species_C_impl(p, species, num_species);
+  }
+
+  void _ffi_cea_registry_set_omit_species_C_impl(int id, const char** species, size_t num_species)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_omit_species_C_impl(p, species, num_species);
+  }
+
+  void _ffi_cea_registry_set_only_species_C_impl(int id, const char** species, size_t num_species)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_only_species_C_impl(p, species, num_species);
+  }
+
+  void _ffi_cea_registry_set_legacy_mode_C_impl(int id, int legacy_mode)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_set_legacy_mode_C_impl(p, legacy_mode);
+  }
+
+  void _ffi_cea_registry_run_C_impl(int id, const char* out_filename, const char* plt_filename)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_run_C_impl(p, out_filename, plt_filename);
+  }
+
+  double _ffi_cea_registry_get_pressure_C_impl(int id, int iOF, int ipt)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    return _ffi_cea_get_pressure(p, iOF, ipt);
+  }
+
+  double _ffi_cea_registry_get_temperature_C_impl(int id, int iOF, int ipt)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    return _ffi_cea_get_temperature(p, iOF, ipt);
+  }
+
+  double _ffi_cea_registry_get_chamber_temperature_C_impl(int id)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    return _ffi_cea_get_chamber_temperature(p);
+  }
+
+  double _ffi_cea_registry_get_molecular_weight_C_impl(int id, int iOF, int ipt)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    return _ffi_cea_get_molecular_weight_C_impl(p, iOF, ipt);
+  }
+
+  double _ffi_cea_registry_get_specific_heat_C_impl(int id, int iOF, int ipt)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    return _ffi_cea_get_specific_heat_C_impl(p, iOF, ipt);
+  }
+
+  double _ffi_cea_registry_get_specific_heat_ratio_C_impl(int id, int iOF, int ipt)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    return _ffi_cea_get_specific_heat_ratio(p, iOF, ipt);
+  }
+
+  double _ffi_cea_registry_get_characteristic_velocity_C_impl(int id)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    return _ffi_cea_get_characteristic_velocity(p);
+  }
+
+  double _ffi_cea_registry_get_specific_impulse_C_impl(int id, int iOF, int ipt, int vacuum)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    return _ffi_cea_get_specific_impulse_C_impl(p, iOF, ipt, vacuum);
+  }
+
+  void _ffi_cea_registry_calc_frozen_exhaust_C_impl(int id, double T, double* cp, double* gamma, double* mu, double* k, double* Pr)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_calc_frozen_exhaust_C_impl(p, T, cp, gamma, mu, k, Pr);
+  }
+
+  void _ffi_cea_registry_get_thermo_reference_properties_C_impl(int id, const char* name, double* M, double* T_ref, double* h0_ref)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_get_thermo_reference_properties_C_impl(p, name, M, T_ref, h0_ref);
   }
 
 }
