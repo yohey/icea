@@ -293,13 +293,17 @@ extern "C" {
   }
 
 
-
   void _ffi_cea_registry_initialize_C_impl(int size)
   {
     _ffi_cea_problem_registry.clear();
     for (size_t i = 0; i < size; ++i) {
       _ffi_cea_problem_registry.emplace_back(_ffi_cea_new_problem(), [](void* p){ _ffi_cea_del_problem(p); });
     }
+  }
+
+  int _ffi_cea_registry_exists_C_impl(int id)
+  {
+    return (0 <= id && id < _ffi_cea_problem_registry.size()) ? 1 : 0;
   }
 
   void _ffi_cea_registry_set_problem_C_impl(int id, const char* mode, const char* name, int mole_ratios, int equilibrium, int ions,

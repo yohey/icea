@@ -5,6 +5,11 @@ partial package ProblemHandle
 
   constant Integer id;
 
+  function exists
+    output Boolean _exists;
+  external "C" _exists = _ffi_cea_registry_exists_C_impl(id);
+  end exists;
+
   function set_problem
     input String mode;
     input String name = "Modelica Interface";

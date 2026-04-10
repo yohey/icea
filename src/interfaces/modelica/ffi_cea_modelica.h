@@ -60,6 +60,8 @@ extern "C" {
   double _ffi_cea_quiet_NaN_C_impl();
 
   void _ffi_cea_registry_initialize_C_impl(int);
+  int _ffi_cea_registry_exists_C_impl(int);
+
   void _ffi_cea_registry_set_problem_C_impl(int, const char*, const char*, int, int, int, int, int, int, int);
   void _ffi_cea_registry_set_output_options_C_impl(int, int, const int*, size_t, int, int, double, int, const char**, size_t);
   void _ffi_cea_registry_set_chamber_pressures_C_impl(int, const double*, size_t, const char*);
