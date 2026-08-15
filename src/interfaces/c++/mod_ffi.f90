@@ -2,7 +2,7 @@ module mod_ffi
   use, intrinsic:: iso_c_binding
   implicit none
 
-  private:: get_string, get_string_array
+  private:: get_string, get_string_array, set_string_array
 
   type, bind(C):: FFI_C_Ptr_Array
      type(c_ptr):: addr
@@ -1039,6 +1039,75 @@ contains
   end subroutine ffi_get_thermo_reference_properties
 
 
+  subroutine get_thermo_species(ptr, species_ptr, char_length_array_ptr) bind(C, name = "_ffi_cea_get_thermo_species")
+    use cea, only: CEA_Problem
+
+    type(c_ptr), value, intent(in):: ptr
+    type(c_ptr), intent(out):: species_ptr
+    type(FFI_C_Ptr_Array), intent(out):: char_length_array_ptr
+
+    type(CEA_Problem), pointer:: this => null()
+    integer(c_size_t), dimension(:), pointer:: char_length_array
+    type(c_ptr), dimension(:), pointer:: cstr_array
+    integer:: j
+
+    call c_f_pointer(ptr, this)
+
+#ifndef NDEBUG
+    if (associated(this)) then
+#endif
+       allocate(cstr_array(this%Ngc))
+       allocate(char_length_array(this%Ngc))
+
+       call set_string_array(cstr_array, char_length_array, int(this%Ngc, c_size_t), this%Prod(1:this%Ngc))
+
+       species_ptr = c_loc(cstr_array(1))
+       char_length_array_ptr%addr = c_loc(char_length_array(1))
+       char_length_array_ptr%size = this%Ngc
+
+#ifndef NDEBUG
+    else
+       write(0, *) '[DEBUG] pointer is not associated. (get_thermo_species, this)'
+    end if
+#endif
+
+    return
+  end subroutine get_thermo_species
+
+
+  subroutine deallocate_string_array(cstr_ptr, char_length_array_ptr) bind(C, name = "_ffi_cea_deallocate_string_array")
+    type(c_ptr), intent(inout):: cstr_ptr
+    type(FFI_C_Ptr_Array), intent(inout):: char_length_array_ptr
+
+    type(c_ptr), dimension(:), pointer:: cstr_array
+    integer(c_size_t), dimension(:), pointer:: char_length_array
+
+    character(len = 1, kind = c_char), dimension(:), pointer:: cstr
+    integer:: i, array_size
+
+    if (.not. c_associated(cstr_ptr)) return
+
+    array_size = char_length_array_ptr%size
+
+    call c_f_pointer(char_length_array_ptr%addr, char_length_array, [array_size])
+    call c_f_pointer(cstr_ptr, cstr_array, [array_size])
+
+    do i = 1, array_size
+       call c_f_pointer(cstr_array(i), cstr, [int(char_length_array(i))])
+       deallocate(cstr)
+    end do
+
+    deallocate(cstr_array)
+    deallocate(char_length_array)
+
+    cstr_ptr = c_null_ptr
+    char_length_array_ptr%addr = c_null_ptr
+    char_length_array_ptr%size = 0_c_size_t
+
+    return
+  end subroutine deallocate_string_array
+
+
   subroutine write_debug_output(ptr, filename) bind(C, name = "_ffi_cea_write_debug_output")
     use cea, only: CEA_Problem
 
@@ -1120,5 +1189,31 @@ contains
 
     return
   end function get_string_array
+
+
+  subroutine set_string_array(cstr_ptr, char_length_array, array_size, fstr_array)
+    integer(c_size_t), intent(in):: array_size
+    type(c_ptr), dimension(array_size), intent(out):: cstr_ptr
+    integer(c_size_t), dimension(array_size), intent(out):: char_length_array
+    character(len = *, kind = c_char), dimension(:), intent(in):: fstr_array
+
+    integer(c_size_t):: i, j
+    character(len = 1, kind = c_char), dimension(:), pointer:: cstr
+
+    do i = 1, array_size
+       char_length_array(i) = len_trim(fstr_array(i))
+       allocate(cstr(char_length_array(i)))
+
+       do concurrent (j = 1:char_length_array(i))
+          cstr(j) = fstr_array(i)(j:j)
+       end do
+
+       cstr_ptr(i) = c_loc(cstr)
+
+       nullify(cstr)
+    end do
+
+    return
+  end subroutine set_string_array
 
 end module mod_ffi

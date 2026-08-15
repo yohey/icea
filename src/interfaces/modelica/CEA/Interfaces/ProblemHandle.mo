@@ -217,4 +217,10 @@ partial package ProblemHandle
   external "C" _ffi_cea_registry_get_thermo_reference_properties_C_impl(id, name, M, T_ref, h0_ref);
   end get_thermo_reference_properties;
 
+  function check_thermo_species
+    input String species[:] = fill("", 0);
+    output Integer status;
+  external "C" status = _ffi_cea_registry_check_thermo_species_C_impl(id, species, size(species, 1));
+  end check_thermo_species;
+
 end ProblemHandle;

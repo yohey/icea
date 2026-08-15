@@ -2,11 +2,17 @@ within CEA.Media;
 package PseudoExhaustGas
   replaceable package handle = CEA.Interfaces.ProblemHandle;
 
+  constant String ceaSubstanceNames[:] = fill("", 0) "Substances handled by CEA";
+  constant String otherSubstanceNames[:] = fill("", 0) "Substances not handled by CEA";
+
+  final constant Integer Ngc = size(ceaSubstanceNames, 1) "Number of substances handled by CEA";
+
   extends Modelica.Media.Interfaces.PartialMedium(
     final ThermoStates = Modelica.Media.Interfaces.Choices.IndependentVariables.pT,
     mediumName = "PseudoExhaustGas " + String(handle.id),
-    substanceNames = {mediumName},
-    singleState = false);
+    final substanceNames = cat(1, ceaSubstanceNames, otherSubstanceNames),
+    singleState = false,
+    final reducedX = false);
 
   constant MolarMass M_default;
   constant SpecificHeatCapacity cp_default;
@@ -187,5 +193,15 @@ package PseudoExhaustGas
   algorithm
     h := specificEnthalpy(setState_pT(p, T));
   end specificEnthalpy_pT;
+
+  impure function checkSubstances
+  protected
+    Integer status;
+  algorithm
+    status := handle.check_thermo_species(ceaSubstanceNames);
+    assert(status == 0,
+           "checkSubstances failed. (status = " + String(status) + ")",
+           level = AssertionLevel.error);
+  end checkSubstances;
 
 end PseudoExhaustGas;

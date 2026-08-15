@@ -77,7 +77,7 @@ package ExhaustTest
     if initial() then
       cp := 1; gamma := 1; mu := 1e-5; k := 1; Pr := 0.7;
     else
-      (cp, gamma, mu, k, Pr) := ExhaustGas.calc_frozen_exhaust(2000.);
+      (cp, gamma, mu, k, Pr) := handle.calc_frozen_exhaust(2000.);
     end if;
 
   end RunTest;

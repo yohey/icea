@@ -53,6 +53,8 @@ extern "C" {
   void _ffi_cea_calc_frozen_exhaust_C_impl(const _FFI_CEA_Problem_Ptr, double, double*, double*, double*, double*, double*);
   void _ffi_cea_get_thermo_reference_properties_C_impl(const _FFI_CEA_Problem_Ptr, const char*, double*, double*, double*);
 
+  int _ffi_cea_check_thermo_species_C_impl(const _FFI_CEA_Problem_Ptr, const char**, size_t);
+
   void _ffi_cea_write_debug_output_C_impl(const _FFI_CEA_Problem_Ptr, const char*);
 
   int _ffi_cea_sizeof_C_impl(const _FFI_CEA_Problem_Ptr);
@@ -102,6 +104,8 @@ extern "C" {
 
   void _ffi_cea_registry_calc_frozen_exhaust_C_impl(int, double, double*, double*, double*, double*, double*);
   void _ffi_cea_registry_get_thermo_reference_properties_C_impl(int, const char*, double*, double*, double*);
+
+  int _ffi_cea_registry_check_thermo_species_C_impl(int, const char**, size_t);
 
 #ifdef __cplusplus
 }

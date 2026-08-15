@@ -271,6 +271,53 @@ extern "C" {
     *M *= 1e-3; // [g/mol] -> [kg/mol]
   }
 
+  int _ffi_cea_check_thermo_species_C_impl(const _FFI_CEA_Problem_Ptr p, const char** species, size_t num_species)
+  {
+    const char* const* _char_ptr_array = nullptr;
+    _FFI_SizeT_Array _char_length_array{};
+    _ffi_cea_get_thermo_species(p, &_char_ptr_array, &_char_length_array);
+
+    const std::vector<std::string_view> modelica_species(species, species + num_species);
+    const std::vector<std::string_view> cea_species(_char_ptr_array, _char_ptr_array + _char_length_array.size);
+
+    int status = 0;
+
+    for (std::size_t i = 0; i < std::min(num_species, _char_length_array.size); ++i) {
+      if (modelica_species[i] != cea_species[i]) {
+        status = i + 1;
+        std::cerr << "[ERROR] specie at index " << i + 1 << " does not match"
+                  << " (Modelica: " << modelica_species[i]
+                  << ", CEA: " << cea_species[i]
+                  << ")." << std::endl;
+        break;
+      }
+    }
+
+    if (status != 0) {
+      std::cerr << "[DEBUG]   Modelica species = {";
+      for (std::size_t i = 0; i < num_species; ++i) {
+        std::cerr << '"' << modelica_species[i] << '"';
+        if (i + 1 < num_species) {
+          std::cerr << ", ";
+        }
+      }
+      std::cerr << "}" << std::endl;
+
+      std::cerr << "[DEBUG]   CEA species      = {";
+      for (std::size_t i = 0; i < _char_length_array.size; ++i) {
+        std::cerr << '"' << cea_species[i] << '"';
+        if (i + 1 < _char_length_array.size) {
+          std::cerr << ", ";
+        }
+      }
+      std::cerr << "}" << std::endl;
+    }
+
+    _ffi_cea_deallocate_string_array(&_char_ptr_array, &_char_length_array);
+
+    return status;
+  }
+
   void _ffi_cea_write_debug_output_C_impl(const _FFI_CEA_Problem_Ptr p, const char* filename)
   {
     _ffi_cea_write_debug_output(p, filename);
@@ -483,6 +530,12 @@ extern "C" {
   {
     const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
     _ffi_cea_get_thermo_reference_properties_C_impl(p, name, M, T_ref, h0_ref);
+  }
+
+  int _ffi_cea_registry_check_thermo_species_C_impl(int id, const char** species, size_t num_species)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    return _ffi_cea_check_thermo_species_C_impl(p, species, num_species);
   }
 
 }
