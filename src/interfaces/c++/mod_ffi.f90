@@ -1039,7 +1039,7 @@ contains
   end subroutine ffi_get_thermo_reference_properties
 
 
-  subroutine get_thermo_species(ptr, species_ptr, char_length_array_ptr) bind(C, name = "_ffi_cea_get_thermo_species")
+  subroutine ffi_get_thermo_species(ptr, species_ptr, char_length_array_ptr) bind(C, name = "_ffi_cea_get_thermo_species")
     use cea, only: CEA_Problem
 
     type(c_ptr), value, intent(in):: ptr
@@ -1067,12 +1067,12 @@ contains
 
 #ifndef NDEBUG
     else
-       write(0, *) '[DEBUG] pointer is not associated. (get_thermo_species, this)'
+       write(0, *) '[DEBUG] pointer is not associated. (get_thermo_species)'
     end if
 #endif
 
     return
-  end subroutine get_thermo_species
+  end subroutine ffi_get_thermo_species
 
 
   subroutine deallocate_string_array(cstr_ptr, char_length_array_ptr) bind(C, name = "_ffi_cea_deallocate_string_array")
@@ -1106,6 +1106,40 @@ contains
 
     return
   end subroutine deallocate_string_array
+
+
+  subroutine ffi_get_mass_fractions(ptr, iOF, ipt, X_ptr) bind(C, name = "_ffi_cea_get_mass_fractions")
+    use cea, only: CEA_Problem
+
+    type(c_ptr), value, intent(in):: ptr
+    integer(c_size_t), intent(in):: iOF
+    integer(c_size_t), intent(in):: ipt
+    type(FFI_C_Ptr_Array), intent(out):: X_ptr
+
+    type(CEA_Problem), pointer:: this => null()
+    real(c_double), pointer:: X(:)
+
+    call c_f_pointer(ptr, this)
+    call c_f_pointer(X_ptr%addr, X, [X_ptr%size])
+
+#ifndef NDEBUG
+    if (associated(this)) then
+       if (X_ptr%size == this%Ngc) then
+#endif
+          X = this%get_mass_fractions(int(iOF), int(ipt))
+
+#ifndef NDEBUG
+       else
+          write(0, *) '[ERROR] array size mismatch. (get_mass_fractions)'
+          error stop
+       end if
+    else
+       write(0, *) '[DEBUG] pointer is not associated. (get_mass_fractions)'
+    end if
+#endif
+
+    return
+  end subroutine ffi_get_mass_fractions
 
 
   subroutine write_debug_output(ptr, filename) bind(C, name = "_ffi_cea_write_debug_output")

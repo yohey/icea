@@ -54,6 +54,7 @@ extern "C" {
   void _ffi_cea_get_thermo_reference_properties_C_impl(const _FFI_CEA_Problem_Ptr, const char*, double*, double*, double*);
 
   int _ffi_cea_check_thermo_species_C_impl(const _FFI_CEA_Problem_Ptr, const char**, size_t);
+  void _ffi_cea_get_mass_fractions_C_impl(const _FFI_CEA_Problem_Ptr, int, int, const double*, size_t);
 
   void _ffi_cea_write_debug_output_C_impl(const _FFI_CEA_Problem_Ptr, const char*);
 
@@ -106,6 +107,7 @@ extern "C" {
   void _ffi_cea_registry_get_thermo_reference_properties_C_impl(int, const char*, double*, double*, double*);
 
   int _ffi_cea_registry_check_thermo_species_C_impl(int, const char**, size_t);
+  void _ffi_cea_registry_get_mass_fractions_C_impl(int, int, int, double*, size_t);
 
 #ifdef __cplusplus
 }

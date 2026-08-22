@@ -318,6 +318,12 @@ extern "C" {
     return status;
   }
 
+  void _ffi_cea_get_mass_fractions_C_impl(const _FFI_CEA_Problem_Ptr p, int iOF, int ipt, const double* X, size_t num_species)
+  {
+    _FFI_Double_Array _X{X, num_species};
+    _ffi_cea_get_mass_fractions(p, iOF, ipt, _X);
+  }
+
   void _ffi_cea_write_debug_output_C_impl(const _FFI_CEA_Problem_Ptr p, const char* filename)
   {
     _ffi_cea_write_debug_output(p, filename);
@@ -536,6 +542,12 @@ extern "C" {
   {
     const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
     return _ffi_cea_check_thermo_species_C_impl(p, species, num_species);
+  }
+
+  void _ffi_cea_registry_get_mass_fractions_C_impl(int id, int iOF, int ipt, double* X, size_t num_species)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_get_mass_fractions_C_impl(p, iOF, ipt, X, num_species);
   }
 
 }

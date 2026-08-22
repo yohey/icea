@@ -2,7 +2,7 @@ module mod_ext
   implicit none
   private
 
-  public:: calc_frozen_exhaust, get_thermo_reference_properties
+  public:: calc_frozen_exhaust, get_thermo_reference_properties, get_mass_fractions
 
 contains
 
@@ -169,5 +169,23 @@ contains
 
     return
   end subroutine calc_frozen_transport_properties
+
+
+  function get_mass_fractions(cea, iOF, ipt) result(X)
+    use mod_types, only: CEA_Core_Problem
+
+    class(CEA_Core_Problem), intent(in):: cea
+    integer, intent(in):: iOF
+    integer, intent(in):: ipt
+    real(8):: X(cea%Ngc)
+
+    integer:: j
+
+    do concurrent (j = 1:cea%Ngc)
+       X(j) = cea%points(iOF, ipt)%En(j) * cea%Mw(j)
+    end do
+
+    return
+  end function get_mass_fractions
 
 end module mod_ext

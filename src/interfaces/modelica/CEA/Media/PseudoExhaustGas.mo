@@ -12,7 +12,9 @@ package PseudoExhaustGas
     mediumName = "PseudoExhaustGas " + String(handle.id),
     final substanceNames = cat(1, ceaSubstanceNames, otherSubstanceNames),
     singleState = false,
-    final reducedX = false);
+    final reducedX = false,
+    reference_X = cat(1, fill(0., Ngc), fill(1. / (nX - Ngc), nX - Ngc))
+  );
 
   constant MolarMass M_default;
   constant SpecificHeatCapacity cp_default;
@@ -24,6 +26,7 @@ package PseudoExhaustGas
     MolarMass M;
     AbsolutePressure p;
     Temperature T;
+    MassFraction[nX] X;
     Density rho;
     SpecificEnthalpy h;
     SpecificHeatCapacity R;
@@ -51,7 +54,7 @@ package PseudoExhaustGas
   redeclare replaceable impure function setState_pTX "Return thermodynamic state as function of p and T (X is ignored)"
     input AbsolutePressure p "Pressure";
     input Temperature T "Temperature";
-    input MassFraction X[:] = reference_X "Mass fractions (ignored)";
+    input MassFraction X[:] = reference_X "Mass fractions";
     output ThermodynamicState state "Thermodynamic state record";
   algorithm
     // if p < 0 or T < 0 then
@@ -59,6 +62,7 @@ package PseudoExhaustGas
     // end if;
     state.p := p;
     state.T := T;
+    state.X := X;
     if handle.exists() and state.T > T_min then
       state.M := handle.get_molecular_weight(1, 2); // temporary (2 = throat)
       state.R := Modelica.Constants.R / state.M;
@@ -98,6 +102,7 @@ package PseudoExhaustGas
     // end if;
     state.p := p;
     state.h := h;
+    state.X := X;
     state.T := state.h / cp_default;
     if handle.exists() and state.T > T_min then
       state.M := handle.get_molecular_weight(1, 2); // temporary (2 = throat)

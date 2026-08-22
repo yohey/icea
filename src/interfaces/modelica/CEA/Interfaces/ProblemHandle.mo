@@ -223,4 +223,12 @@ partial package ProblemHandle
   external "C" status = _ffi_cea_registry_check_thermo_species_C_impl(id, species, size(species, 1));
   end check_thermo_species;
 
+  function get_mass_fractions
+    input Integer iOF;
+    input Integer ipt;
+    input Integer Ngc;
+    output SI.MassFraction[Ngc] X;
+  external "C" _ffi_cea_registry_get_mass_fractions_C_impl(id, iOF, ipt, X, size(X, 1));
+  end get_mass_fractions;
+
 end ProblemHandle;

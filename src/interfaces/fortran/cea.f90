@@ -38,6 +38,7 @@ module cea
      procedure, public, pass:: get_specific_impulse
      procedure, public, pass:: calc_frozen_exhaust
      procedure, public, pass:: get_thermo_reference_properties
+     procedure, public, pass:: get_mass_fractions
      procedure, public, pass:: write_debug_output
   end type CEA_Problem
 
@@ -951,6 +952,20 @@ contains
 
     return
   end subroutine get_thermo_reference_properties
+
+
+  function get_mass_fractions(this, iOF, ipt) result(X)
+    use mod_ext, only: mod_ext_get_mass_fractions => get_mass_fractions
+
+    class(CEA_Problem), intent(in):: this
+    integer, intent(in):: iOF
+    integer, intent(in):: ipt
+    real(8):: X(this%Ngc)
+
+    X = mod_ext_get_mass_fractions(this, iOF, ipt)
+
+    return
+  end function get_mass_fractions
 
 
   subroutine write_debug_output(this, filename)
