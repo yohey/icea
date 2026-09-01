@@ -60,6 +60,7 @@ namespace CEA {
     double get_pressure(const size_t& iOF, const size_t& ipt);
     double get_temperature(const size_t& iOF, const size_t& ipt);
     double get_chamber_temperature();
+    double get_area_ratio(const size_t& iOF, const size_t& ipt);
     double get_molecular_weight(const size_t& iOF, const size_t& ipt);
     double get_specific_heat(const size_t& iOF, const size_t& ipt);
     double get_specific_heat_ratio(const size_t& iOF, const size_t& ipt);

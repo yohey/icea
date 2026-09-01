@@ -789,6 +789,23 @@ contains
   end function ffi_get_chamber_temperature
 
 
+  function ffi_get_area_ratio(ptr, iOF, ipt) result(AeAt) bind(C, name = "_ffi_cea_get_area_ratio")
+    use cea, only: CEA_Problem
+
+    real(c_double):: AeAt
+    type(c_ptr), value, intent(in):: ptr
+    integer(c_size_t), intent(in):: iOF
+    integer(c_size_t), intent(in):: ipt
+
+    type(CEA_Problem), pointer:: this => null()
+    call c_f_pointer(ptr, this)
+
+    if (associated(this)) AeAt = this%get_area_ratio(int(iOF), int(ipt))
+
+    return
+  end function ffi_get_area_ratio
+
+
   function ffi_get_molecular_weight(ptr, iOF, ipt) result(M) bind(C, name = "_ffi_cea_get_molecular_weight")
     use cea, only: CEA_Problem
 
