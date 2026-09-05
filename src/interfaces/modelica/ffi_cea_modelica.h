@@ -55,6 +55,7 @@ extern "C" {
 
   int _ffi_cea_check_thermo_species_C_impl(const _FFI_CEA_Problem_Ptr, const char**, size_t);
   void _ffi_cea_get_mass_fractions_C_impl(const _FFI_CEA_Problem_Ptr, int, int, const double*, size_t);
+  void _ffi_cea_calc_frozen_properties_C_impl(const _FFI_CEA_Problem_Ptr, double, const double*, size_t, double*, double*, double*, double*, double*);
 
   void _ffi_cea_write_debug_output_C_impl(const _FFI_CEA_Problem_Ptr, const char*);
 
@@ -108,6 +109,7 @@ extern "C" {
 
   int _ffi_cea_registry_check_thermo_species_C_impl(int, const char**, size_t);
   void _ffi_cea_registry_get_mass_fractions_C_impl(int, int, int, double*, size_t);
+  void _ffi_cea_registry_calc_frozen_properties_C_impl(int, double, const double*, size_t, double*, double*, double*, double*, double*);
 
 #ifdef __cplusplus
 }

@@ -324,6 +324,14 @@ extern "C" {
     _ffi_cea_get_mass_fractions(p, iOF, ipt, _X);
   }
 
+  void _ffi_cea_calc_frozen_properties_C_impl(const _FFI_CEA_Problem_Ptr p, double T, const double* X, size_t num_species, double* cp, double* gamma, double* mu, double* k, double* Pr)
+  {
+    _FFI_Double_Array _X{X, num_species};
+    _ffi_cea_calc_frozen_properties(p, T, _X, cp, gamma, mu, k, Pr);
+    *cp *= 1e3; // [kJ/(kg·K)] -> [J/(kg·K)]
+    *mu *= 1e-6; // [µPa·s] -> [Pa·s]
+  }
+
   void _ffi_cea_write_debug_output_C_impl(const _FFI_CEA_Problem_Ptr p, const char* filename)
   {
     _ffi_cea_write_debug_output(p, filename);
@@ -548,6 +556,12 @@ extern "C" {
   {
     const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
     _ffi_cea_get_mass_fractions_C_impl(p, iOF, ipt, X, num_species);
+  }
+
+  void _ffi_cea_registry_calc_frozen_properties_C_impl(int id, double T, const double* X, size_t num_species, double* cp, double* gamma, double* mu, double* k, double* Pr)
+  {
+    const _FFI_CEA_Problem_Ptr p = _ffi_cea_problem_registry[id].get();
+    _ffi_cea_calc_frozen_properties_C_impl(p, T, X, num_species, cp, gamma, mu, k, Pr);
   }
 
 }

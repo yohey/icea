@@ -2,7 +2,7 @@ module mod_ext
   implicit none
   private
 
-  public:: calc_frozen_exhaust, get_thermo_reference_properties, get_mass_fractions
+  public:: calc_frozen_exhaust, get_thermo_reference_properties, get_mass_fractions, calc_frozen_properties
 
 contains
 
@@ -109,61 +109,29 @@ contains
 
 
   subroutine calc_frozen_transport_properties(cea, T, cp, mu, k, Pr)
-    use mod_constants, only: stderr, R0
+    use mod_constants, only: R0
     use mod_types, only: CEA_Core_Problem, maxTr, maxNgc
-    use mod_cea, only: TRANIN_core
+    use mod_cea, only: TRANIN_core, calc_frozen_transport_mixture
 
     class(CEA_Core_Problem), intent(in):: cea
     real(8), intent(in):: T
     real(8), intent(out):: cp, mu, k, Pr
 
-    integer:: ipt, Nm, idummy1(2), idummy2(2, maxTr)
-    real(8):: Cprr(maxTr), Con(maxTr), Wmol(maxTr), Xs(maxTr), Eta(maxTr, maxTr)
-    real(8):: dummy1(2, maxTr), dummy2(maxTr, maxTr), dummy3(maxNgc)
+    integer:: Nm, Nms, Nr, Ind(maxTr), inds(maxTr)
+    real(8):: Cprr(maxTr), Con(maxTr), Wmol(maxTr), Xs(maxTr)
+    real(8):: xss(maxTr), wmols(maxTr)
+    real(8):: Stc(maxTr, maxTr), Eta(maxTr, maxTr)
+    real(8):: En(maxNgc)
 
-    integer:: i, j, i1
-    real(8):: phi(maxTr, maxTr), psi(maxTr, maxTr), rtpd(maxTr, maxTr), sumc, sumv
+    real(8):: cpr, vis, confro, wtmol
 
-    ipt = cea%Nfz
+    call TRANIN_core(cea, cea%Nfz, T, Nm, Nms, Nr, Ind, inds, Cprr, Con, Wmol, Xs, xss, wmols, Stc, Eta, En)
 
-    call TRANIN_core(cea, ipt, T, Nm, idummy1(1), idummy1(2), idummy2(1, :), idummy2(1, :), &
-         Cprr, Con, Wmol, Xs, dummy1(1, :), dummy1(2, :), dummy2(:, :), Eta, dummy3(:))
+    call calc_frozen_transport_mixture(Nm, Xs, Wmol, Cprr, Con, Eta, cpr, vis, confro, wtmol)
 
-    rtpd(:, :) = 0
-    phi(:, :) = 1
-    psi(:, :) = 1
-
-    mu = 0
-    k = 0
-
-    do i = 1, Nm - 1
-       i1 = i + 1
-       do j = i1, Nm
-          sumc = 2 / (Eta(i, j) * (Wmol(i) + Wmol(j)))
-          phi(i, j) = sumc * Wmol(j) * Eta(i, i)
-          phi(j, i) = sumc * Wmol(i) * Eta(j, j)
-          sumc = (Wmol(i) + Wmol(j))**2
-          psi(i, j) = phi(i, j) * (1 + 2.41d0 * (Wmol(i) - Wmol(j)) * (Wmol(i) - 0.142d0 * Wmol(j)) / sumc)
-          psi(j, i) = phi(j, i) * (1 + 2.41d0 * (Wmol(j) - Wmol(i)) * (Wmol(j) - 0.142d0 * Wmol(i)) / sumc)
-       end do
-    end do
-
-    do i = 1, Nm
-       sumc = 0
-       sumv = 0
-       do j = 1, Nm
-          sumc = sumc + psi(i, j) * Xs(j)
-          sumv = sumv + phi(i, j) * Xs(j)
-       end do
-       k = k + Con(i) * Xs(i) / sumc
-       mu = mu + Eta(i, i) * Xs(i) / sumv
-    end do
-
-    cp = R0 * sum(Xs(1:cea%Nm) * Cprr(1:cea%Nm)) / sum(Xs(1:cea%Nm) * Wmol(1:cea%Nm))
-
-    cp = cp * 1d-3  ! [kJ/(kg·K)]
-    k = k * 1d-4  ! [W/(m·K)]
-    mu = mu / 10  ! [µPa·s]
+    cp = R0 * cpr * 1d-3  ! [kJ/(kg·K)]
+    mu = vis / 10  ! [µPa·s]
+    k = confro * 1d-4  ! [W/(m·K)]
 
     Pr = 1d-3 * mu * cp / k
 
@@ -187,5 +155,98 @@ contains
 
     return
   end function get_mass_fractions
+
+
+  subroutine calc_frozen_properties(cea, T, X, cp, gamma, mu, k, Pr)
+    use mod_constants, only: stderr, R0
+    use mod_types, only: CEA_Core_Problem, maxTr, maxNgc
+    use mod_cea, only: TRANIN_core, calc_frozen_transport_mixture
+
+    class(CEA_Core_Problem), intent(in):: cea
+    real(8), intent(in):: T  !< [K]
+    real(8), intent(in):: X(cea%Ngc)
+    real(8), intent(out), optional:: cp  !< [kJ/(kg·K)]
+    real(8), intent(out), optional:: gamma  !< [-]
+    real(8), intent(out), optional:: mu  !< [µPa·s]
+    real(8), intent(out), optional:: k  !< [W/(m·K)]
+    real(8), intent(out), optional:: Pr  !< [-]
+
+    integer:: Nm, Nms, Nr, Ind(maxTr), inds(maxTr)
+    real(8):: Cprr(maxTr), Con(maxTr), Wmol(maxTr), Xs(maxTr)
+    real(8):: xss(maxTr), wmols(maxTr)
+    real(8):: Stc(maxTr, maxTr), Eta(maxTr, maxTr)
+    real(8):: En(maxNgc)
+
+    real(8):: cpr_tmp, cp_tmp, gamma_tmp
+    real(8):: vis_tmp, mu_tmp, confro_tmp, k_tmp, Pr_tmp
+    real(8):: wtmol
+
+    if (.not. cea%Rkt) then
+       write(stderr, *) '[ERROR] subroutine calc_frozen_properties: only for Rocket problem.'
+       error stop
+    end if
+
+    if (.not. cea%Froz) then
+       write(stderr, *) '[ERROR] subroutine calc_frozen_properties: frozen option is false.'
+       error stop
+    end if
+
+    if (.not. cea%Trnspt) then
+       write(stderr, *) '[ERROR] subroutine calc_frozen_properties: transport option is false.'
+       error stop
+    end if
+
+#ifndef NDEBUG
+    if (any(X(1:cea%Ng) < 0)) then
+       write(stderr, *) '[WARNING] subroutine calc_frozen_properties: negative mass fraction is given.'
+    end if
+#endif
+
+    En(:) = 0
+
+    where (cea%Mw(1:cea%Ng) > 0)
+       En(1:cea%Ng) = X(1:cea%Ng) / cea%Mw(1:cea%Ng)
+    end where
+
+    if (sum(En(1:cea%Ng)) <= 0) then
+       write(stderr, *) '[ERROR] subroutine calc_frozen_properties: sum of gaseous mass fractions must be positive.'
+       error stop
+    end if
+
+    call TRANIN_core(cea, cea%Nfz, T, Nm, Nms, Nr, Ind, inds, Cprr, Con, Wmol, Xs, xss, wmols, Stc, Eta, En, &
+         use_input_composition = .true.)
+
+#ifndef NDEBUG
+    if (Nm /= cea%Nms) then
+       write(stderr, *) '[WARNING] subroutine calc_frozen_properties: Nm /= cea%Nms: ', Nm, cea%Nms
+
+    else
+       if (any(Ind(1:Nm) /= cea%inds(1:Nm))) then
+          write(stderr, *) '[WARNING] subroutine calc_frozen_properties: Ind /= cea%inds.'
+       end if
+
+       if (any(abs(Xs(1:Nm) - cea%xss(1:Nm)) > 1d-12)) then
+          write(stderr, *) '[WARNING] subroutine calc_frozen_properties: Xs /= cea%xss.'
+       end if
+    end if
+#endif
+
+    call calc_frozen_transport_mixture(Nm, Xs, Wmol, Cprr, Con, Eta, cpr_tmp, vis_tmp, confro_tmp, wtmol)
+
+    cp_tmp = R0 * cpr_tmp * 1d-3  ! [kJ/(kg·K)]
+    gamma_tmp = cp_tmp / (cp_tmp - R0 * 1d-3 / wtmol)
+
+    mu_tmp = vis_tmp / 10  ! [µPa·s]
+    k_tmp = confro_tmp * 1d-4  ! [W/(m·K)]
+    Pr_tmp = 1d-3 * mu_tmp * cp_tmp / k_tmp
+
+    if (present(cp)) cp = cp_tmp
+    if (present(gamma)) gamma = gamma_tmp
+    if (present(mu)) mu = mu_tmp
+    if (present(k)) k = k_tmp
+    if (present(Pr)) Pr = Pr_tmp
+
+    return
+  end subroutine calc_frozen_properties
 
 end module mod_ext

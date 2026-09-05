@@ -231,4 +231,15 @@ partial package ProblemHandle
   external "C" _ffi_cea_registry_get_mass_fractions_C_impl(id, iOF, ipt, X, size(X, 1));
   end get_mass_fractions;
 
+  function calc_frozen_properties
+    input SI.Temperature T;
+    input SI.MassFraction[:] X;
+    output SI.SpecificHeatCapacityAtConstantPressure cp;
+    output SI.RatioOfSpecificHeatCapacities gamma;
+    output SI.DynamicViscosity mu;
+    output SI.ThermalConductivity k;
+    output SI.DimensionlessRatio Pr;
+  external "C" _ffi_cea_registry_calc_frozen_properties_C_impl(id, T, X, size(X, 1), cp, gamma, mu, k, Pr);
+  end calc_frozen_properties;
+
 end ProblemHandle;

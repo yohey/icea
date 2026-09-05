@@ -1159,6 +1159,44 @@ contains
   end subroutine ffi_get_mass_fractions
 
 
+  subroutine ffi_calc_frozen_properties(ptr, T, X_ptr, cp, gamma, mu, k, Pr) bind(C, name = "_ffi_cea_calc_frozen_properties")
+    use cea, only: CEA_Problem
+
+    type(c_ptr), value, intent(in):: ptr
+    real(c_double), intent(in):: T
+    type(FFI_C_Ptr_Array), intent(in):: X_ptr
+    real(c_double), intent(out), optional:: cp
+    real(c_double), intent(out), optional:: gamma
+    real(c_double), intent(out), optional:: mu
+    real(c_double), intent(out), optional:: k
+    real(c_double), intent(out), optional:: Pr
+
+    type(CEA_Problem), pointer:: this => null()
+    real(c_double), pointer:: X(:)
+
+    call c_f_pointer(ptr, this)
+    call c_f_pointer(X_ptr%addr, X, [X_ptr%size])
+
+#ifndef NDEBUG
+    if (associated(this)) then
+       if (X_ptr%size == this%Ngc) then
+#endif
+          call this%calc_frozen_properties(T, X, cp, gamma, mu, k, Pr)
+
+#ifndef NDEBUG
+       else
+          write(0, *) '[ERROR] array size mismatch. (calc_frozen_properties)'
+          error stop
+       end if
+    else
+       write(0, *) '[DEBUG] pointer is not associated. (calc_frozen_properties)'
+    end if
+#endif
+
+    return
+  end subroutine ffi_calc_frozen_properties
+
+
   subroutine write_debug_output(ptr, filename) bind(C, name = "_ffi_cea_write_debug_output")
     use cea, only: CEA_Problem
 

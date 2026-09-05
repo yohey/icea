@@ -81,6 +81,7 @@ extern "C" {
   void _ffi_cea_deallocate_string_array(const char* const**, _FFI_SizeT_Array*);
 
   void _ffi_cea_get_mass_fractions(const _FFI_CEA_Problem_Ptr, const size_t&, const size_t&, const _FFI_Double_Array&);
+  void _ffi_cea_calc_frozen_properties(const _FFI_CEA_Problem_Ptr, const double&, const _FFI_Double_Array&, double* const = nullptr, double* const = nullptr, double* const = nullptr, double* const = nullptr, double* const = nullptr);
 
   void _ffi_cea_write_debug_output(const _FFI_CEA_Problem_Ptr, const char*);
 

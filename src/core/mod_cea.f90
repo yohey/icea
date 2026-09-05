@@ -169,7 +169,7 @@ contains
   end subroutine ALLCON
 
 
-  subroutine calc_thermo_properties(cea, T, cp, h0, s)
+  subroutine calc_thermo_properties(cea, T, cp, h0, s, force_cp)
     use mod_types, only: CEA_Core_Problem
     use mod_functions, only: calc_enthalpy, calc_entropy, calc_specific_heat
 
@@ -178,9 +178,14 @@ contains
     real(8), intent(out):: cp(cea%Ngc)
     real(8), intent(out), optional:: h0(cea%Ngc)
     real(8), intent(out), optional:: s(cea%Ngc)
+    logical, intent(in), optional:: force_cp
 
     integer:: j, k, j1(cea%Npr), j2(cea%Npr)
     real(8):: lnT
+    logical:: force_cp_
+
+    force_cp_ = .false.
+    if (present(force_cp)) force_cp_ = force_cp
 
     lnT = log(T)
 
@@ -188,7 +193,7 @@ contains
     if (T > cea%Tg(2)) k = 2
     if (T > cea%Tg(3)) k = 3
 
-    if (.not. cea%Tp .or. cea%Convg) then
+    if (force_cp_ .or. .not. cea%Tp .or. cea%Convg) then
        do concurrent (j = 1:cea%Ng)
           cp(j) = calc_specific_heat(cea%Coef(:, j, k), T)
        end do
@@ -3791,7 +3796,8 @@ contains
   end subroutine TRANIN
 
 
-  subroutine TRANIN_core(cea, ipt, Tt, Nm, Nms, Nr, Ind, inds, Cprr, Con, Wmol, Xs, xss, wmols, Stc, Eta, En)
+  subroutine TRANIN_core(cea, ipt, Tt, Nm, Nms, Nr, Ind, inds, Cprr, Con, Wmol, Xs, xss, wmols, Stc, Eta, En, &
+       use_input_composition)
     use mod_types
 
     type(CEA_Core_Problem), intent(in):: cea
@@ -3799,37 +3805,62 @@ contains
     real(8), intent(in):: Tt
     integer, intent(out):: Nm, Nms, Nr, Ind(:), inds(:)
     real(8), intent(out):: Cprr(:), Con(:), Wmol(:), Xs(:), xss(:), wmols(:)
-    real(8), intent(out):: Eta(:, :), Stc(:, :), En(:)
+    real(8), intent(out):: Eta(:, :), Stc(:, :)
+    real(8), intent(inout):: En(:)
+    logical, intent(in), optional:: use_input_composition
 
     ! LOCAL VARIABLES
     integer:: i, ii, ir, j, jtape(2), k, k1, k2, kt, kvc, l, loop, m
-    logical:: change, elc1, elc2, ion1, ion2, setx
+    logical:: change, elc1, elc2, ion1, ion2, setx, use_input_composition_
     real(8):: coeff, debye, ekt, enel, enmin, ionic, lambda, omega, prop, qc, ratio, &
          stcf(maxTr, maxTr), stcoef(maxTr), te, testen, testot, total, &
-         trc(6, 3, 2), wmred, xsel, Tln, cp(cea%Ngc)
+         trc(6, 3, 2), wm, wmred, xsel, Tln, cp(cea%Ngc)
 
     type(CEA_Point), pointer:: p !< current point
     type(CEA_Point), pointer:: p1
 
-    p => cea%points(cea%iOF, ipt)
-    p1 => cea%points(cea%iOF, 1)
+    use_input_composition_ = .false.
+    if (present(use_input_composition)) use_input_composition_ = use_input_composition
 
-    Nm = cea%Nm
-    Nms = cea%Nms
-    Nr = cea%Nr
-    Ind(:) = cea%Ind(:)
-    inds(:) = cea%inds(:)
-    Cprr(:) = cea%Cprr(:)
-    Con(:) = cea%Con(:)
-    Wmol(:) = cea%Wmol(:)
-    Xs(:) = cea%Xs(:)
-    xss(:) = cea%xss(:)
-    wmols(:) = cea%wmols(:)
-    Stc(:, :) = cea%Stc(:, :)
-    Eta(:, :) = cea%Eta(:, :)
-    En(:) = p%En(:)
+    if (use_input_composition_) then
+       Nm = 0
+       Nms = 0
+       Nr = 0
+       Ind(:) = 0
+       inds(:) = 0
+       Cprr(:) = 0
+       Con(:) = 0
+       Wmol(:) = 0
+       Xs(:) = 0
+       xss(:) = 0
+       wmols(:) = 0
+       Stc(:, :) = 0
+       Eta(:, :) = 0
+       wm = 1 / sum(En(1:cea%Ng))
 
-    if (Tt == cea%Tt) then
+    else
+       p => cea%points(cea%iOF, ipt)
+       p1 => cea%points(cea%iOF, 1)
+       Nm = cea%Nm
+       Nms = cea%Nms
+       Nr = cea%Nr
+       Ind(:) = cea%Ind(:)
+       inds(:) = cea%inds(:)
+       Cprr(:) = cea%Cprr(:)
+       Con(:) = cea%Con(:)
+       Wmol(:) = cea%Wmol(:)
+       Xs(:) = cea%Xs(:)
+       xss(:) = cea%xss(:)
+       wmols(:) = cea%wmols(:)
+       Stc(:, :) = cea%Stc(:, :)
+       Eta(:, :) = cea%Eta(:, :)
+       En(:) = p%En(:)
+       wm = p%Wm
+    end if
+
+    if (use_input_composition_) then
+       call calc_thermo_properties(cea, Tt, cp, force_cp = .true.)
+    else if (Tt == cea%Tt) then
        cp(:) = cea%Cp(1:cea%Ngc)
     else
        call calc_thermo_properties(cea, Tt, cp)
@@ -3843,7 +3874,7 @@ contains
     setx = .false.
     Tln = log(Tt)
 
-    if (.not. cea%Eql) then
+    if (.not. use_input_composition_ .and. .not. cea%Eql) then
        if (.not. cea%Shock) then
           if (.not. setx) then
              setx = .true.
@@ -3872,20 +3903,22 @@ contains
     ! PICK OUT IMPORTANT SPECIES
     Nm = 0
     total = 0
-    enmin = 1.0d-11 / p%Wm
-    testot = 0.999999999d0 / p%Wm
-    do i = 1, cea%Lsave
-       j = cea%Jcm(i)
-       if (En(j) <= 0 .and. j <= cea%Ngc) then
-          if ((cea%Enln(j) - cea%Ennl + 25.328436d0) > 0) En(j) = exp(cea%Enln(j))
-       end if
-       Nm = Nm + 1
-       Ind(Nm) = j
-       total = total + En(j)
-       if (cea%Mw(j) < 1) enel = En(j)
-       En(j) = -En(j)
-    end do
-    testen = 1 / (cea%Ng * p%Wm)
+    enmin = 1.0d-11 / wm
+    testot = 0.999999999d0 / wm
+    if (.not. use_input_composition_) then
+       do i = 1, cea%Lsave
+          j = cea%Jcm(i)
+          if (En(j) <= 0 .and. j <= cea%Ngc) then
+             if ((cea%Enln(j) - cea%Ennl + 25.328436d0) > 0) En(j) = exp(cea%Enln(j))
+          end if
+          Nm = Nm + 1
+          Ind(Nm) = j
+          total = total + En(j)
+          if (cea%Mw(j) < 1) enel = En(j)
+          En(j) = -En(j)
+       end do
+    end if
+    testen = 1 / (cea%Ng * wm)
 
     if (total <= testot) then
        outerLoop1: do loop = 1, cea%Ng
@@ -3920,7 +3953,16 @@ contains
        Wmol(i) = cea%Mw(j)
        Xs(i) = En(j) / total
     end do
-    if (ipt == cea%Nfz) then
+
+    if (use_input_composition_) then
+       enel = 0
+       do i = 1, Nm
+          j = Ind(i)
+          if (cea%Mw(j) < 1) enel = En(j)
+       end do
+    end if
+
+    if (.not. use_input_composition_ .and. ipt == cea%Nfz) then
        Nms = Nm
        do i = 1, Nm
           xss(i) = Xs(i)
@@ -3929,6 +3971,16 @@ contains
        end do
        setx = .false.
     end if
+
+    if (use_input_composition_) then
+       enel = 0
+       do j = 1, cea%Ng
+          if (cea%Mw(j) < 1) enel = enel + En(j)
+       end do
+       Nr = 0
+       go to 300
+    end if
+
     ! REWRITE REACTIONS TO ELIMINATE TRACE ELEMENTS
     Nr = Nm - cea%Lsave
     if (Nr /= 0) then
@@ -4113,6 +4165,53 @@ contains
   end subroutine TRANIN_core
 
 
+  subroutine calc_frozen_transport_mixture(Nm, Xs, Wmol, Cprr, Con, Eta, cpr, vis, confro, wtmol)
+    use mod_types, only: maxTr
+
+    integer, intent(in):: Nm
+    real(8), intent(in):: Xs(:), Wmol(:), Cprr(:), Con(:)
+    real(8), intent(in):: Eta(:, :)
+    real(8), intent(out):: cpr, vis, confro, wtmol
+
+    integer:: i, i1, j
+    real(8):: phi(maxTr, maxTr), psi(maxTr, maxTr), sumc, sumv
+
+    phi(:, :) = 1
+    psi(:, :) = 1
+
+    vis = 0
+    confro = 0
+
+    do i = 1, Nm - 1
+       i1 = i + 1
+       !DIR$ IVDEP
+       do j = i1, Nm
+          sumc = 2 / (Eta(i, j) * (Wmol(i) + Wmol(j)))
+          phi(i, j) = sumc * Wmol(j) * Eta(i, i)
+          phi(j, i) = sumc * Wmol(i) * Eta(j, j)
+          sumc = (Wmol(i) + Wmol(j))**2
+          psi(i, j) = phi(i, j) * (1 + 2.41d0 * (Wmol(i) - Wmol(j)) * (Wmol(i) - 0.142d0 * Wmol(j)) / sumc)
+          psi(j, i) = phi(j, i) * (1 + 2.41d0 * (Wmol(j) - Wmol(i)) * (Wmol(j) - 0.142d0 * Wmol(i)) / sumc)
+       end do
+    end do
+
+    do i = 1, Nm
+       sumc = 0
+       sumv = 0
+       do j = 1, Nm
+          sumc = sumc + psi(i, j) * Xs(j)
+          sumv = sumv + phi(i, j) * Xs(j)
+       end do
+       vis = vis + Eta(i, i) * Xs(i) / sumv
+       confro = confro + Con(i) * Xs(i) / sumc
+    end do
+
+    wtmol = sum(Xs(1:Nm) * Wmol(1:Nm))
+    cpr = sum(Xs(1:Nm) * Cprr(1:Nm)) / wtmol
+
+    return
+  end subroutine calc_frozen_transport_mixture
+
 
   subroutine TRANP(cea)
     !***********************************************************************
@@ -4128,10 +4227,10 @@ contains
     type(CEA_Core_Problem), intent(inout):: cea
 
     ! LOCAL VARIABLES
-    integer:: i, i1, j, jj, k, m, mm, nlmm
-    real(8):: cpreac, delh(maxTr), gmat(maxMat, maxMat+1), phi(maxTr, maxTr), &
-         psi(maxTr, maxTr), reacon, rtpd(maxTr, maxTr), stx(maxTr), &
-         stxij(maxTr, maxTr), sumc, sumv, wtmol, xskm(maxTr, maxTr)
+    integer:: i, j, jj, k, m, mm, nlmm
+    real(8):: cpreac, cprfro, delh(maxTr), gmat(maxMat, maxMat+1), &
+         reacon, rtpd(maxTr, maxTr), stx(maxTr), &
+         stxij(maxTr, maxTr), wtmol, xskm(maxTr, maxTr)
 
     type(CEA_Point), pointer:: p !< current point
     p => cea%points(cea%iOF, cea%ipt)
@@ -4140,34 +4239,8 @@ contains
 
     ! CALCULATE VISCOSITY AND FROZEN THERMAL CONDUCTIVITY
     rtpd(:, :) = 0
-    phi(:, :) = 1
-    psi(:, :) = 1
 
-    p%Confro = 0
-    p%Vis = 0
-    do i = 1, cea%Nm - 1
-       i1 = i + 1
-       !DIR$ IVDEP
-       do j = i1, cea%Nm
-          sumc = 2 / (cea%Eta(i, j) * (cea%Wmol(i) + cea%Wmol(j)))
-          phi(i, j) = sumc * cea%Wmol(j) * cea%Eta(i, i)
-          phi(j, i) = sumc * cea%Wmol(i) * cea%Eta(j, j)
-          sumc = (cea%Wmol(i) + cea%Wmol(j))**2
-          psi(i, j) = phi(i, j) * (1 + 2.41d0 * (cea%Wmol(i) - cea%Wmol(j)) * (cea%Wmol(i) - 0.142d0 * cea%Wmol(j)) / sumc)
-          psi(j, i) = phi(j, i) * (1 + 2.41d0 * (cea%Wmol(j) - cea%Wmol(i)) * (cea%Wmol(j) - 0.142d0 * cea%Wmol(i)) / sumc)
-       end do
-    end do
-
-    do i = 1, cea%Nm
-       sumc = 0
-       sumv = 0
-       do j = 1, cea%Nm
-          sumc = sumc + psi(i, j) * cea%Xs(j)
-          sumv = sumv + phi(i, j) * cea%Xs(j)
-       end do
-       p%Vis = p%Vis + cea%Eta(i, i) * cea%Xs(i) / sumv
-       p%Confro = p%Confro + cea%Con(i) * cea%Xs(i) / sumc
-    end do
+    call calc_frozen_transport_mixture(cea%Nm, cea%Xs, cea%Wmol, cea%Cprr, cea%Con, cea%Eta, cprfro, p%Vis, p%Confro, wtmol)
 
     if (cea%Eql .and. cea%Nr > 0) then
        ! CALCULATE REACTION HEAT CAPACITY AND THERMAL CONDUCTIVITY
@@ -4260,13 +4333,7 @@ contains
        reacon = 0
     end if
     ! CALCULATE OTHER ANSWERS
-    p%Cpfro = 0
-    wtmol = 0
-    do i = 1, cea%Nm
-       p%Cpfro = p%Cpfro + cea%Xs(i) * cea%Cprr(i)
-       wtmol = wtmol + cea%Xs(i) * cea%Wmol(i)
-    end do
-    p%Cpfro = p%Cpfro * cea%R / wtmol
+    p%Cpfro = cprfro * cea%R
     p%Confro = p%Confro / 1000
     if (.not. cea%SIunit) p%Confro = p%Confro / cal_to_J
     p%Vis = p%Vis / 1000

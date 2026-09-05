@@ -40,6 +40,7 @@ module cea
      procedure, public, pass:: calc_frozen_exhaust
      procedure, public, pass:: get_thermo_reference_properties
      procedure, public, pass:: get_mass_fractions
+     procedure, public, pass:: calc_frozen_properties
      procedure, public, pass:: write_debug_output
   end type CEA_Problem
 
@@ -979,6 +980,24 @@ contains
 
     return
   end function get_mass_fractions
+
+
+  subroutine calc_frozen_properties(this, T, X, cp, gamma, mu, k, Pr)
+    use mod_ext, only: mod_ext_calc_frozen_properties => calc_frozen_properties
+
+    class(CEA_Problem), intent(in):: this
+    real(8), intent(in):: T  !< [K]
+    real(8), intent(in):: X(:)
+    real(8), intent(out), optional:: cp  !< [kJ/(kg·K)]
+    real(8), intent(out), optional:: gamma  !< [-]
+    real(8), intent(out), optional:: mu  !< [µPa·s]
+    real(8), intent(out), optional:: k  !< [W/(m·K)]
+    real(8), intent(out), optional:: Pr  !< [-]
+
+    call mod_ext_calc_frozen_properties(this, T, X, cp, gamma, mu, k, Pr)
+
+    return
+  end subroutine calc_frozen_properties
 
 
   subroutine write_debug_output(this, filename)
