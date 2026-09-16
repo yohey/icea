@@ -67,6 +67,7 @@ extern "C" {
   double _ffi_cea_get_pressure(const _FFI_CEA_Problem_Ptr, const size_t&, const size_t&);
   double _ffi_cea_get_temperature(const _FFI_CEA_Problem_Ptr, const size_t&, const size_t&);
   double _ffi_cea_get_chamber_temperature(const _FFI_CEA_Problem_Ptr);
+  double _ffi_cea_get_mach_number(const _FFI_CEA_Problem_Ptr, const size_t&, const size_t&);
   double _ffi_cea_get_area_ratio(const _FFI_CEA_Problem_Ptr, const size_t&, const size_t&);
   double _ffi_cea_get_molecular_weight(const _FFI_CEA_Problem_Ptr, const size_t&, const size_t&);
   double _ffi_cea_get_specific_heat(const _FFI_CEA_Problem_Ptr, const size_t&, const size_t&);

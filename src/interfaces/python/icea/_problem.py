@@ -420,6 +420,23 @@ class CEA_Problem:
         _libcea._ffi_cea_get_chamber_temperature.argtypes = [c_void_p]
         return _libcea._ffi_cea_get_chamber_temperature(self._ffi)
 
+    def get_mach_number(self, iOF, ipt):
+        """計算結果のマッハ数の値を取得します。``.run()`` の実行より後で使用します。
+
+        Args:
+            iOF (int): 0 から始まる混合比インデックスを指定します。
+            ipt (int): 0 から始まる計算点インデックスを指定します。
+
+        Returns:
+            float: マッハ数 [-]
+
+        Example:
+            >>> Ma = prob.get_mach_number(0, 2)
+        """
+        _libcea._ffi_cea_get_mach_number.restype = c_double
+        _libcea._ffi_cea_get_mach_number.argtypes = [c_void_p, POINTER(c_size_t), POINTER(c_size_t)]
+        return _libcea._ffi_cea_get_mach_number(self._ffi, byref(c_size_t(iOF + 1)), byref(c_size_t(ipt + 1)))
+
     def get_area_ratio(self, iOF, ipt):
         """計算結果の面積比の値を取得します。``.run()`` の実行より後で使用します。
 

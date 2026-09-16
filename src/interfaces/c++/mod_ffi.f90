@@ -789,6 +789,23 @@ contains
   end function ffi_get_chamber_temperature
 
 
+  function ffi_get_mach_number(ptr, iOF, ipt) result(Ma) bind(C, name = "_ffi_cea_get_mach_number")
+    use cea, only: CEA_Problem
+
+    real(c_double):: Ma
+    type(c_ptr), value, intent(in):: ptr
+    integer(c_size_t), intent(in):: iOF
+    integer(c_size_t), intent(in):: ipt
+
+    type(CEA_Problem), pointer:: this => null()
+    call c_f_pointer(ptr, this)
+
+    if (associated(this)) Ma = this%get_mach_number(int(iOF), int(ipt))
+
+    return
+  end function ffi_get_mach_number
+
+
   function ffi_get_area_ratio(ptr, iOF, ipt) result(AeAt) bind(C, name = "_ffi_cea_get_area_ratio")
     use cea, only: CEA_Problem
 

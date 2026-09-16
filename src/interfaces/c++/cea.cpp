@@ -206,6 +206,11 @@ namespace CEA {
   }
 
 
+  double Problem::get_mach_number(const size_t& iOF, const size_t& ipt) {
+    return _ffi_cea_get_mach_number(this->_ffi.get(), iOF + 1, ipt + 1);
+  }
+
+
   double Problem::get_area_ratio(const size_t& iOF, const size_t& ipt) {
     return _ffi_cea_get_area_ratio(this->_ffi.get(), iOF + 1, ipt + 1);
   }

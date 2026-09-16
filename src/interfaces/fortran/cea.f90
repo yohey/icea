@@ -31,6 +31,7 @@ module cea
      procedure, public, pass:: get_pressure
      procedure, public, pass:: get_temperature
      procedure, public, pass:: get_chamber_temperature
+     procedure, public, pass:: get_mach_number
      procedure, public, pass:: get_area_ratio
      procedure, public, pass:: get_molecular_weight
      procedure, public, pass:: get_specific_heat
@@ -846,6 +847,18 @@ contains
 
     return
   end function get_chamber_temperature
+
+
+  function get_mach_number(this, iOF, ipt) result(Ma)
+    real(8):: Ma
+    class(CEA_Problem), intent(in):: this
+    integer, intent(in):: iOF
+    integer, intent(in):: ipt
+
+    Ma = this%points(iOF, ipt)%Vmoc
+
+    return
+  end function get_mach_number
 
 
   function get_area_ratio(this, iOF, ipt) result(AeAt)
