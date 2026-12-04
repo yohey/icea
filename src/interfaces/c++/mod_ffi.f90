@@ -1073,6 +1073,24 @@ contains
   end subroutine ffi_get_thermo_reference_properties
 
 
+  function ffi_get_num_species(ptr) result(num_species) bind(C, name = "_ffi_cea_get_num_species")
+    use cea, only: CEA_Problem
+
+    integer(c_size_t):: num_species
+    type(c_ptr), value, intent(in):: ptr
+
+    type(CEA_Problem), pointer:: this => null()
+    call c_f_pointer(ptr, this)
+
+    num_species = 0_c_size_t
+    if (associated(this)) then
+       num_species = int(this%Ngc, c_size_t)
+    end if
+
+    return
+  end function ffi_get_num_species
+
+
   subroutine ffi_get_thermo_species(ptr, species_ptr, char_length_array_ptr) bind(C, name = "_ffi_cea_get_thermo_species")
     use cea, only: CEA_Problem
 

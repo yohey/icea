@@ -78,6 +78,7 @@ extern "C" {
   void _ffi_cea_calc_frozen_exhaust(const _FFI_CEA_Problem_Ptr, const double&, double* const = nullptr, double* const = nullptr, double* const = nullptr, double* const = nullptr, double* const = nullptr);
   void _ffi_cea_get_thermo_reference_properties(const _FFI_CEA_Problem_Ptr, const char*, double* const, double* const, double* const);
 
+  size_t _ffi_cea_get_num_species(const _FFI_CEA_Problem_Ptr);
   void _ffi_cea_get_thermo_species(const _FFI_CEA_Problem_Ptr, const char* const**, _FFI_SizeT_Array*);
   void _ffi_cea_deallocate_string_array(const char* const**, _FFI_SizeT_Array*);
 

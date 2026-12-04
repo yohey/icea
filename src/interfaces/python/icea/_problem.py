@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from ctypes import POINTER, Structure, byref, cast, c_bool, c_char_p, c_double, c_size_t, c_void_p
+from ctypes import POINTER, Structure, byref, cast, c_bool, c_char_p, c_double, c_size_t, c_void_p, string_at
 from typing import Iterable
 
 from ._findlib import _libcea
@@ -573,6 +573,81 @@ class CEA_Problem:
         _M, _T_ref, _h0_ref = c_double(), c_double(), c_double()
         _libcea._ffi_cea_get_thermo_reference_properties(self._ffi, name.encode(), byref(_M), byref(_T_ref), byref(_h0_ref))
         return _M.value, _T_ref.value, _h0_ref.value
+
+
+    def get_num_species(self):
+        """生成物として考慮される物質の数を取得します。``.run()`` の実行より後で使用します。
+
+        Args:
+            なし
+
+        Returns:
+            int: 物質数
+        """
+        _libcea._ffi_cea_get_num_species.argtypes = [c_void_p]
+        _libcea._ffi_cea_get_num_species.restype = c_size_t
+        return _libcea._ffi_cea_get_num_species(self._ffi)
+
+    def get_thermo_species(self):
+        """生成物として考慮される物質名のリストを取得します。
+
+        Args:
+            なし
+
+        Returns:
+            list[str]: 物質名のリスト
+        """
+        _libcea._ffi_cea_get_thermo_species.argtypes = [c_void_p, POINTER(c_void_p), POINTER(FFI_C_Ptr_Array)]
+        _libcea._ffi_cea_deallocate_string_array.argtypes = [POINTER(c_void_p), POINTER(FFI_C_Ptr_Array)]
+        _species_ptr = c_void_p()
+        _char_length_array_ptr = FFI_C_Ptr_Array()
+        _libcea._ffi_cea_get_thermo_species(self._ffi, byref(_species_ptr), byref(_char_length_array_ptr))
+        try:
+            num_species = _char_length_array_ptr.size
+            if num_species == 0:
+                return []
+            cstr_ptrs = cast(_species_ptr, POINTER(c_void_p))
+            char_lengths = cast(_char_length_array_ptr.addr, POINTER(c_size_t))
+            return [string_at(cstr_ptrs[i], char_lengths[i]).decode() for i in range(num_species)]
+        finally:
+            _libcea._ffi_cea_deallocate_string_array(byref(_species_ptr), byref(_char_length_array_ptr))
+
+    def get_mass_fractions(self, iOF, ipt):
+        """生成物の質量分率を取得します。``.run()`` の実行より後で使用します。物質の順序は ``get_thermo_species`` と同じです。
+
+        Args:
+            iOF (int): 0 から始まる混合比インデックスを指定します。
+            ipt (int): 0 から始まる計算点インデックスを指定します。
+
+        Returns:
+            list[float]: 質量分率
+        """
+        _libcea._ffi_cea_get_mass_fractions.argtypes = [c_void_p, POINTER(c_size_t), POINTER(c_size_t), POINTER(FFI_C_Ptr_Array)]
+        num_species = self.get_num_species()
+        _X = (c_double * num_species)()
+        _X_ptr = FFI_C_Ptr_Array(addr = cast(_X, c_void_p), size = num_species)
+        _libcea._ffi_cea_get_mass_fractions(self._ffi, byref(c_size_t(iOF + 1)), byref(c_size_t(ipt + 1)), byref(_X_ptr))
+        return _X
+
+    def calc_frozen_properties(self, T, X):
+        """指定した温度・質量分率における凍結物性値を計算します。``set_problem`` で ``frozen = True`` が必要です。
+
+        Args:
+            T (float): 温度 [K]
+            X (Iterable[float]): 質量分率 (``get_mass_fractions`` と同じ順序・同じ長さ)
+
+        Returns:
+            tuple[float, float, float, float, float]:
+            比熱 [kJ/(kg·K)]，比熱比 [-]，粘性係数 [µPa·s]，熱伝導率 [W/(m·K)]，プラントル数 [-]
+
+        Example:
+            >>> X = prob.get_mass_fractions(0, 1)
+            >>> cp, gamma, mu, k, Pr = prob.calc_frozen_properties(650., X)
+        """
+        _libcea._ffi_cea_calc_frozen_properties.argtypes = [c_void_p, POINTER(c_double), POINTER(FFI_C_Ptr_Array), POINTER(c_double), POINTER(c_double), POINTER(c_double), POINTER(c_double), POINTER(c_double)]
+        _cp, _gamma, _mu, _k, _Pr = c_double(), c_double(), c_double(), c_double(), c_double()
+        _libcea._ffi_cea_calc_frozen_properties(self._ffi, _c_double_or_None(T), _c_double_array(X), byref(_cp), byref(_gamma), byref(_mu), byref(_k), byref(_Pr))
+        return _cp.value, _gamma.value, _mu.value, _k.value, _Pr.value
 
 
     def write_debug_output(self, filename: str):
