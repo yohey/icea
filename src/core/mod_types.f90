@@ -148,7 +148,8 @@ module mod_types
      real(8):: xss(maxTr), wmols(maxTr)
 
      ! for subroutine OUT3
-     integer:: num_omitted
+     integer:: num_omit_output
+     character(15):: Omit_output(0:maxNgc) = ''
 
      ! Information used in variable output format
      character(4):: fmt(30) = [character(4):: '(1X', ',A15', ',', 'F9.', '0,', 'F9.', '0,', 'F9.', '0,', &
@@ -326,7 +327,7 @@ contains
     end if
 
     cea%iOF = 0
-    cea%num_omitted = 0
+    cea%num_omit_output = 0
 
     !! migrate from INIT
     if (cea%Shock) then

@@ -552,7 +552,7 @@ contains
 
                 cea%Eql = .true.
 
-                call update_omit_species(cea)
+                call update_omit_outputs(cea)
 
                 if (cea%legacy_mode) call OUT3(cea, cea%ipt, IOOUT)
 
@@ -2693,7 +2693,7 @@ contains
              p => cea%points(cea%iOF, i23)
              if (p%Gammas == 0) p%Vmoc = 0
 
-             call update_omit_species(cea)
+             call update_omit_outputs(cea)
 
              if (cea%legacy_mode) call RKTOUT(cea, it)
 
@@ -3616,12 +3616,12 @@ contains
                       end do
                    else
                       cea%Eql = .true.
-                      call update_omit_species(cea)
+                      call update_omit_outputs(cea)
                       call OUT3(cea, cea%ipt, IOOUT)
                       cea%Eql = .false.
                    end if
                 else
-                   call update_omit_species(cea)
+                   call update_omit_outputs(cea)
                    call OUT3(cea, cea%ipt, IOOUT)
                 end if
              end if
@@ -3760,7 +3760,7 @@ contains
                 write(IOOUT, '(/" THERMODYNAMIC PROPERTIES"/)')
                 call OUT2(cea, cea%ipt, IOOUT)
                 if (cea%Trnspt) call OUT4(cea, cea%ipt, IOOUT)
-                call update_omit_species(cea)
+                call update_omit_outputs(cea)
                 call OUT3(cea, cea%ipt, IOOUT)
              end if
 
@@ -4348,7 +4348,7 @@ contains
   end subroutine TRANP
 
 
-  subroutine update_omit_species(cea)
+  subroutine update_omit_outputs(cea)
     use mod_types, only: CEA_Core_Problem, CEA_Point
     use mod_legacy_io, only: get_print_cols
 
@@ -4372,7 +4372,7 @@ contains
     if (cea%Trace /= 0.) tra = cea%Trace
 
     if (cea%Eql) then
-       cea%num_omitted = 0
+       cea%num_omit_output = 0
 
        do k = 1, cea%Ngc
           kOK = .true.
@@ -4409,10 +4409,10 @@ contains
           end do
 
           if (kin) then
-             if (cea%Prod(k) == cea%Omit(cea%num_omitted)) cea%num_omitted = cea%num_omitted - 1
+             if (cea%Prod(k) == cea%Omit_output(cea%num_omit_output)) cea%num_omit_output = cea%num_omit_output - 1
           else if (cea%Prod(k) /= cea%Prod(k-1)) then
-             cea%num_omitted = cea%num_omitted + 1
-             cea%Omit(cea%num_omitted) = cea%Prod(k)
+             cea%num_omit_output = cea%num_omit_output + 1
+             cea%Omit_output(cea%num_omit_output) = cea%Prod(k)
           end if
        end do
     end if
@@ -4420,6 +4420,6 @@ contains
     deallocate(X)
 
     return
-  end subroutine update_omit_species
+  end subroutine update_omit_outputs
 
 end module mod_cea

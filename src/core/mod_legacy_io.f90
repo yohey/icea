@@ -1411,7 +1411,7 @@ contains
           write(io_out, '(/"    PRODUCTS WHICH WERE CONSIDERED BUT WHOSE ", a4, &
                & " FRACTIONS", /"    WERE LESS THAN", 1pe13.6, &
                & " FOR ALL ASSIGNED CONDITIONS"/)') mamo, tra
-          write(io_out, '(5(1x, a15))') (cea%Omit(i), i = 1, cea%num_omitted)
+          write(io_out, '(5(1x, a15))') (cea%Omit_output(i), i = 1, cea%num_omit_output)
        end if
 
        if (.not. cea%Moles) write(io_out, '(/" NOTE. WEIGHT FRACTION OF FUEL IN TOTAL FUELS AND OF", &
